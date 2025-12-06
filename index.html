@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Balance Rápido — Simulador</title>
+  <style>
+    .chart-card {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+
+.chart-labels {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  color: #fff;
+}
+.chart-labels .item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chart-labels .color-box {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+    /* Reset ligero */
+    *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial}
+    html,body{
+      height:100%;
+      overflow-x:hidden; /* Evita el scroll lateral en móvil */
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    :root{
+      /* Paleta azul marino aplicada a toda la interfaz */
+      --bg:#001b36;        /* fondo marino oscuro */
+      --bg-2:#000812;      /* degradado inferior */
+      --card:#021124;      /* tarjetas - azul muy oscuro */
+      --muted:#9fb0c9;     /* texto secundario suave */
+      --accent:#0a74ff;    /* acento azul vivo */
+      --accent-2:#0050b3;  /* acento secundario */
+      --glass: rgba(255,255,255,0.03);
+      --glass-2: rgba(255,255,255,0.02);
+      --text:#e6eef8;
+    }
+
+    html,body{
+      background: linear-gradient(180deg,var(--bg),var(--bg-2));
+      color:var(--text);
+    }
+
+    .container{
+      max-width:1100px;
+      margin:34px auto;
+      padding:22px;
+      width:100%;
+    }
+
+    header{
+      display:flex;
+      align-items:center;
+      gap:16px;
+      margin-bottom:18px;
+      width:100%;
+    }
+
+    .logo{
+      width:56px;height:56px;
+      background:linear-gradient(135deg,var(--accent),var(--accent-2));
+      border-radius:12px;
+      display:flex;align-items:center;justify-content:center;
+      font-weight:700;font-size:18px;color:#02121b;
+      box-shadow:0 6px 18px rgba(0,0,0,0.6)
+    }
+
+    h1{font-size:20px}
+    p.lead{color:var(--muted);font-size:13px}
+
+    main.grid{
+      display:grid;
+      grid-template-columns:380px 1fr;
+      gap:18px;
+      width:100%;
+    }
+
+    /* tarjeta lateral - formulario */
+    .card{
+      background:linear-gradient(180deg,var(--card),rgba(2,8,16,0.6));
+      border-radius:14px;
+      padding:16px;
+      box-shadow:0 8px 30px rgba(0,0,0,0.6);
+      border:1px solid rgba(255,255,255,0.03);
+      width:100%;
+    }
+
+    .form-row{display:flex;gap:10px;margin-bottom:12px;width:100%;}
+    label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+
+    input[type=text],input[type=number],select,textarea{
+      width:100%;
+      padding:10px;
+      border-radius:8px;
+      border:1px solid rgba(255,255,255,0.03);
+      background:var(--glass);
+      color:var(--text);
+      font-size:14px;
+    }
+
+    .small{font-size:12px;color:var(--muted)}
+
+    .preset-buttons{display:flex;gap:8px;margin:8px 0 14px}
+    .btn{
+      padding:10px 12px;border-radius:10px;border:none;
+      background:linear-gradient(90deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));
+      cursor:pointer;color:var(--muted);
+      font-size:14px;
+    }
+    .btn.primary{
+      background:linear-gradient(90deg,var(--accent),var(--accent-2));
+      color:#02121b;font-weight:600
+    }
+    .btn.ghost{background:transparent;border:1px dashed rgba(255,255,255,0.03)}
+
+    /* panel derecho */
+    .dashboard{
+      display:flex;
+      flex-direction:column;
+      gap:16px;
+      width:100%;
+    }
+
+    .summary{
+      display:flex;
+      gap:12px;
+      width:100%;
+      align-items:stretch;
+    }
+
+    .stat{
+      flex:1;
+      padding:14px;
+      border-radius:12px;
+      background:linear-gradient(180deg,rgba(255,255,255,0.01),rgba(255,255,255,0.00));
+      width:100%;
+      min-width:0; /* importante para responsive de flex children */
+    }
+
+    .stat h3{font-size:13px;margin-bottom:6px;color:var(--muted)}
+    .stat .big{font-size:20px;font-weight:700;color:var(--text)}
+
+    /* tabla gastos */
+    table{
+      width:100%;
+      border-collapse:collapse;
+      margin-top:6px;
+      table-layout:auto;
+      word-break:break-word;
+    }
+    th,td{
+      padding:8px;
+      text-align:left;
+      border-bottom:1px dashed rgba(255,255,255,0.03);
+      font-size:13px;
+      color:var(--text);
+    }
+    th{color:var(--muted);font-size:12px}
+
+    /* gráfico */
+    .chart-card{
+      padding:14px;border-radius:12px;
+      background:linear-gradient(180deg,rgba(255,255,255,0.01),rgba(255,255,255,0.00));
+      display:flex;flex-direction:column;
+      width:100%;
+    }
+
+    /* canvas responsivo: usar width 100% y ajustar altura vía JS/CSS */
+    canvas{
+      display:block;
+      width:100%;
+      height:auto;
+      max-height:320px;
+    }
+
+    .controls{
+      display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;
+    }
+
+    /* pequeños ajustes para evitar overflow en inputs/rows */
+    #expenses-list > div{min-width:0;}
+
+    /* ←←← RESPONSIVE TOTAL PARA CELULAR →→→ */
+    @media (max-width:940px){
+      main.grid{
+        grid-template-columns:1fr;
+      }
+      header{
+        flex-direction:column;
+        align-items:flex-start;
+        gap:8px;
+      }
+      .summary{
+        flex-direction:column;
+        width:100%;
+      }
+      .stat{
+        width:100%;
+      }
+      .container{
+        padding:16px;
+      }
+      /* reducir gaps y paddings para dispositivos pequeños */
+      .card{padding:12px;border-radius:12px}
+      .chart-card{padding:12px}
+    }
+
+    @media (max-width:480px){
+      input,button,.btn{
+        font-size:14px;
+      }
+      .form-row{
+        flex-direction:column;
+      }
+      .logo{width:48px;height:48px;font-size:16px}
+      h1{font-size:18px}
+      .summary{gap:10px}
+      canvas{max-height:260px}
+    }
+
+    /* Accessibility: focus states */
+    input:focus, button:focus, select:focus, textarea:focus {
+      outline: 2px solid rgba(10,120,255,0.25);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">BR</div>
+      <div>
+        <h1>Balance Rápido — Simulador</h1>
+        <p class="lead">Prueba interactiva para gestionar ingresos, gastos y metas de ahorro. Visualiza el impacto mes a mes.</p>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="card" aria-labelledby="form-title">
+        <h2 id="form-title">Entradas</h2>
+        <div style="height:8px"></div>
+
+        <div class="form-row">
+          <div style="flex:1">
+            <label>Ingreso mensual (S/)</label>
+            <input id="income" type="number" min="0" step="0.01" value="2500" inputmode="decimal">
+          </div>
+          <div style="width:100%">
+            <label>Periodo (meses)</label>
+            <input id="months" type="number" min="1" max="60" step="1" value="12" inputmode="numeric">
+          </div>
+        </div>
+
+        <div>
+          <label>Gastos - agrega categorías</label>
+          <div id="expenses-list"></div>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+            <input id="new-cat" type="text" placeholder="Nombre (ej. Alquiler)" style="flex:1;min-width:120px">
+            <input id="new-amt" type="number" placeholder="S/" style="width:100px" inputmode="decimal">
+            <button id="add-exp" class="btn">Agregar</button>
+          </div>
+          <div class="small" style="margin-top:8px">Puedes añadir varias categorías. Usa el botón 'Generar informe' para ver proyecciones.</div>
+        </div>
+
+        <hr style="margin:14px 0;border:none;border-top:1px dashed rgba(255,255,255,0.03)">
+
+        <div>
+          <label>Meta de ahorro (S/)</label>
+          <input id="goal" type="number" min="0" step="0.01" value="5000" inputmode="decimal">
+        </div>
+
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button id="run" class="btn primary">Generar informe</button>
+          <button id="reset" class="btn ghost">Reiniciar</button>
+          <div style="flex:1;min-width:0"></div>
+        </div>
+
+        <div style="margin-top:12px;color:var(--muted);font-size:13px">
+          Consejos rápidos: añade un 10% a la categoría 'Ahorro' y revisa gastos variables cada mes.
+        </div>
+      </section>
+
+      <section class="dashboard">
+        <div class="summary">
+          <div class="stat card" role="region" aria-label="Saldo mensual">
+            <h3>Saldo mensual</h3>
+            <div class="big" id="monthly-balance">S/ 0.00</div>
+            <div class="small">Ingreso - gastos</div>
+          </div>
+          <div class="stat card" role="region" aria-label="Proyección ahorro">
+            <h3>Proyección ahorro</h3>
+            <div class="big" id="proj-saved">S/ 0.00</div>
+            <div class="small">Si sigues el plan</div>
+          </div>
+          <div class="stat card" role="region" aria-label="Días de resiliencia">
+            <h3>Días de resiliencia</h3>
+            <div class="big" id="resilience">0</div>
+            <div class="small">Cuántos días podrías cubrir gastos con ahorro</div>
+          </div>
+        </div>
+
+        <div class="card chart-card" aria-hidden="false">
+          <h3>Distribución mensual de gastos</h3>
+          <canvas id="pieChart" role="img" aria-label="Gráfico de gastos"></canvas>
+        </div>
+
+        <div class="card">
+          <h3>Detalle mensual</h3>
+          <table id="table-exp" role="table" aria-label="Detalle de gastos">
+            <thead>
+              <tr><th>Categoria</th><th>Monto mensual</th><th>% del ingreso</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3>Simulación de metas</h3>
+          <div id="timeline"></div>
+        </div>
+
+        <div class="controls">
+          <button id="export-csv" class="btn">Exportar CSV</button>
+          <button id="download-report" class="btn primary">Descargar informe</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /* === TODO TU JS ORIGINAL (NO CAMBIADO, SOLO MANTENIDO) === */
+
+    const incomeEl = document.getElementById('income');
+    const monthsEl = document.getElementById('months');
+    const expensesList = document.getElementById('expenses-list');
+    const addExpBtn = document.getElementById('add-exp');
+    const newCat = document.getElementById('new-cat');
+    const newAmt = document.getElementById('new-amt');
+    const goalEl = document.getElementById('goal');
+    const runBtn = document.getElementById('run');
+    const resetBtn = document.getElementById('reset');
+
+    const monthlyBalance = document.getElementById('monthly-balance');
+    const projSaved = document.getElementById('proj-saved');
+    const resilience = document.getElementById('resilience');
+    const tableBody = document.querySelector('#table-exp tbody');
+    const timeline = document.getElementById('timeline');
+
+    let expenses = [
+      {name:'Alquiler', amount:800},
+      {name:'Comida', amount:500},
+      {name:'Transporte', amount:150}
+    ];
+
+    function renderExpensesInputs(){
+      expensesList.innerHTML = '';
+      expenses.forEach((e,idx)=>{
+        const row = document.createElement('div');
+        row.style.display='flex';
+        row.style.gap='8px';
+        row.style.marginTop='8px';
+        row.style.width='100%';
+        row.style.alignItems = 'center';
+
+        row.innerHTML = `
+          <input data-idx="${idx}" class="cat-name" type="text" value="${e.name}" style="flex:1;padding:8px;border-radius:8px;background:var(--glass);border:1px solid rgba(255,255,255,0.02)">
+          <input data-idx="${idx}" class="cat-amt" type="number" value="${e.amount}" style="width:100px;padding:8px;border-radius:8px;background:var(--glass);border:1px solid rgba(255,255,255,0.02)">
+          <button data-idx="${idx}" class="btn" style="width:60px">X</button>
+        `;
+        expensesList.appendChild(row);
+      });
+
+      document.querySelectorAll('.cat-name').forEach(inp=>inp.addEventListener('input',e=>{
+        expenses[+e.target.dataset.idx].name = e.target.value;
+      }));
+      document.querySelectorAll('.cat-amt').forEach(inp=>inp.addEventListener('input',e=>{
+        expenses[+e.target.dataset.idx].amount = parseFloat(e.target.value) || 0;
+      }));
+      document.querySelectorAll('button[data-idx]').forEach(btn=>btn.addEventListener('click',e=>{
+        const i = +e.target.dataset.idx; expenses.splice(i,1); renderExpensesInputs();
+      }));
+    }
+
+    addExpBtn.addEventListener('click',()=>{
+      const name = newCat.value.trim();
+      const amt = parseFloat(newAmt.value) || 0;
+      if(!name) return alert('Ingresa un nombre de categoría');
+      expenses.push({name,amount:amt});
+      newCat.value=''; newAmt.value=''; renderExpensesInputs();
+    });
+
+    resetBtn.addEventListener('click',()=>{
+      incomeEl.value = 2500; monthsEl.value=12; goalEl.value=5000;
+      expenses = [{name:'Alquiler',amount:800},{name:'Comida',amount:500},{name:'Transporte',amount:150}];
+      renderExpensesInputs(); clearOutputs();
+    });
+
+    function clearOutputs(){
+      monthlyBalance.textContent='S/ 0.00';
+      projSaved.textContent='S/ 0.00';
+      resilience.textContent='0';
+      tableBody.innerHTML='';
+      timeline.innerHTML='';
+      drawPie([]);
+    }
+
+function drawPie(data){
+  const canvas = document.getElementById('pieChart');
+  const ctx = canvas.getContext('2d');
+  const DPR = window.devicePixelRatio || 1;
+
+  // --- TAMAÑO PEQUEÑO DEL GRÁFICO ---
+  const size = 200;  
+  canvas.width = size * DPR;
+  canvas.height = size * DPR;
+  canvas.style.width = size + "px";
+  canvas.style.height = size + "px";
+
+  ctx.scale(DPR, DPR);
+  ctx.clearRect(0, 0, size, size);
+
+  if (!data.length) return;
+
+  const centerX = size / 2;
+  const centerY = size / 2;
+  const radius = (size / 2) - 15;
+
+  const total = data.reduce((s, x) => s + x.value, 0);
+  let start = -Math.PI / 2;
+
+  const colors = [
+    '#06b6d4', '#7c3aed', '#f97316',
+    '#10b981', '#ef4444', '#f59e0b', '#6366f1'
+  ];
+
+  ctx.shadowColor = 'rgba(0,0,0,0.30)';
+  ctx.shadowBlur = 10;
+
+  // --- DIBUJAR PORCIONES ---
+  data.forEach((slice, i) => {
+    const angle = (slice.value / total) * Math.PI * 2;
+    const end = start + angle;
+
+    ctx.beginPath();
+    ctx.moveTo(centerX, centerY);
+    ctx.arc(centerX, centerY, radius, start, end);
+    ctx.closePath();
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fill();
+
+    // --- ETIQUETAS CENTRADAS ---
+    const mid = start + angle / 2;
+    const labelX = centerX + Math.cos(mid) * (radius / 1.6);
+    const labelY = centerY + Math.sin(mid) * (radius / 1.6);
+
+    const percent = ((slice.value / total) * 100).toFixed(1) + "%";
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 10px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(percent, labelX, labelY);
+
+    start = end;
+  });
+  // --- GENERAR LISTA DE ETIQUETAS ---
+const labelsBox = document.getElementById("chartLabels");
+labelsBox.innerHTML = "";
+data.forEach((slice, i) => {
+  const percent = ((slice.value / total) * 100).toFixed(1) + "%";
+
+  labelsBox.innerHTML += `
+    <div class="item">
+      <div class="color-box" style="background:${colors[i % colors.length]}"></div>
+      ${slice.name} — ${percent}
+    </div>
+  `;
+});
+
+}
+
+
+    function generateReport(){
+      const income = parseFloat(incomeEl.value) || 0;
+      const months = parseInt(monthsEl.value) || 12;
+      const goal = parseFloat(goalEl.value) || 0;
+      const totalExpenses = expenses.reduce((s,e)=>s+(parseFloat(e.amount)||0),0);
+      const balance = income - totalExpenses;
+
+      monthlyBalance.textContent = `S/ ${balance.toFixed(2)}`;
+
+      let saved = 0; const monthlySavedArray = [];
+      for(let m=1;m<=months;m++){
+        const toSave = Math.max(0,balance);
+        saved += toSave;
+        monthlySavedArray.push({month:m,saved:parseFloat(saved.toFixed(2))});
+      }
+      projSaved.textContent = `S/ ${saved.toFixed(2)}`;
+
+      const dailyExpenses = totalExpenses / 30 || 1;
+      const days = Math.floor(saved / dailyExpenses);
+      resilience.textContent = days;
+
+      tableBody.innerHTML = '';
+      expenses.forEach(e=>{
+        const tr = document.createElement('tr');
+        const pct = income>0? (e.amount/income*100):0;
+        tr.innerHTML = `<td>${e.name}</td><td>S/ ${Number(e.amount).toFixed(2)}</td><td>${pct.toFixed(1)}%</td>`;
+        tableBody.appendChild(tr);
+      });
+
+      timeline.innerHTML = '';
+      const need = Math.max(0,goal-saved);
+      const monthsToGoal = balance>0? Math.ceil(need/balance): Infinity;
+      const goalInfo = document.createElement('div');
+      goalInfo.innerHTML = `
+      <div class="small">Meta: S/ ${goal.toFixed(2)} — Ahorrado (proyectado en ${months} meses): S/ ${saved.toFixed(2)}</div>
+      <div style="margin-top:8px">
+        ${monthsToGoal===Infinity? 'Con el balance actual no alcanzarás la meta. Reduce gastos o aumenta ingresos.' : 'Meses estimados para alcanzar la meta: '+monthsToGoal}
+      </div>`;
+      timeline.appendChild(goalInfo);
+
+      const pieData = expenses.map(e=>({label:e.name,value:parseFloat(e.amount)||0})).filter(x=>x.value>0);
+      drawPie(pieData);
+
+      runBtn.dataset.csv = generateCSV(income,months,goal,saved,expenses);
+      runBtn.dataset.report = JSON.stringify({income,months,goal,saved,expenses,monthlySavedArray});
+    }
+
+    function generateCSV(income,months,goal,saved,expenses){
+      let rows = [];
+      rows.push(['Balance Rápido - Reporte']);
+      rows.push(['Ingreso mensual',income]);
+      rows.push(['Meses proyectados',months]);
+      rows.push(['Meta ahorro',goal]);
+      rows.push(['Ahorro proyectado',saved]);
+      rows.push([]);
+      rows.push(['Categoria','Monto']);
+      expenses.forEach(e=>rows.push([e.name,e.amount]));
+      return rows.map(r=>r.map(cell=>`"${String(cell).replace(/"/g,'""')}"`).join(',')).join('\n');
+    }
+
+    document.getElementById('export-csv').addEventListener('click',()=>{
+      const csv = runBtn.dataset.csv || generateCSV(2500,12,5000,0,expenses);
+      const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href=url; a.download='balance_rapido_reporte.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('download-report').addEventListener('click',()=>{
+      const r = runBtn.dataset.report ? JSON.parse(runBtn.dataset.report) : null;
+      const content = r? JSON.stringify(r,null,2) : JSON.stringify({message:'Ejecuta "Generar informe" primero'},null,2);
+      const blob = new Blob([content],{type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href=url; a.download='balance_rapido_reporte.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    runBtn.addEventListener('click',()=>{ generateReport(); });
+
+    renderExpensesInputs();
+    clearOutputs();
+
+    [newCat,newAmt].forEach(inp=>inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ addExpBtn.click(); } }));
+  </script>
+</body>
+</html>
